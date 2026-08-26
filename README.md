@@ -1,6 +1,6 @@
 ## 🌐 Live Demo
 
-[OpenSource Insight AI Live App](https://opensource-insight-ai-4espmystyt9nfv7akkybv
+[OpenSource Insight AI Live App](https://opensource-insight-ai-4espmystyt9nfv7akkybv6.streamlit.app/)
 
 # 🚀 OpenSource Insight AI
 
