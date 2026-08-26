@@ -1,3 +1,7 @@
+## 🌐 Live Demo
+
+[OpenSource Insight AI Live App](https://opensource-insight-ai-4espmystyt9nfv7akkybv
+
 # 🚀 OpenSource Insight AI
 
 OpenSource Insight AI is a GitHub Repository Health Analyzer that evaluates public GitHub repositories and provides insights into project activity, maintenance, and overall health.
