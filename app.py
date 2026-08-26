@@ -2,58 +2,25 @@ import streamlit as st
 import requests
 from datetime import datetime, timezone
 
-# -----------------------------
+# ------------------------------------
 # PAGE CONFIG
-# -----------------------------
+# ------------------------------------
 st.set_page_config(
     page_title="OpenSource Insight AI",
     page_icon="🚀",
     layout="wide"
 )
 
-# -----------------------------
-# CUSTOM CSS
-# -----------------------------
-st.markdown("""
-<style>
-.metric-card {
-    background-color: #262730;
-    padding: 18px;
-    border-radius: 12px;
-    text-align: center;
-    border: 1px solid #444;
-}
-
-.main-title {
-    text-align:center;
-    color:#4CAF50;
-}
-
-.sub-title {
-    text-align:center;
-    color:gray;
-}
-</style>
-""", unsafe_allow_html=True)
-
-# -----------------------------
+# ------------------------------------
 # HEADER
-# -----------------------------
-st.markdown(
-    "<h1 class='main-title'>🚀 OpenSource Insight AI</h1>",
-    unsafe_allow_html=True
-)
+# ------------------------------------
+st.title("🚀 OpenSource Insight AI")
+st.caption("GitHub Repository Health & Sustainability Analyzer")
 
-st.markdown(
-    "<p class='sub-title'>GitHub Repository Health & Sustainability Analyzer</p>",
-    unsafe_allow_html=True
-)
-
-# -----------------------------
+# ------------------------------------
 # SIDEBAR
-# -----------------------------
+# ------------------------------------
 with st.sidebar:
-
     st.header("📌 Repository Input")
 
     repo_url = st.text_input(
@@ -63,10 +30,16 @@ with st.sidebar:
 
     analyze = st.button("🔍 Analyze Repository")
 
-# -----------------------------
-# GITHUB DATA FUNCTION
-# -----------------------------
+
+# ------------------------------------
+# FETCH REPO DATA
+# ------------------------------------
 def get_repo_data(repo_url):
+
+    repo_url = repo_url.strip()
+
+    if not repo_url.startswith("https://github.com/"):
+        return None
 
     parts = repo_url.rstrip("/").split("/")
 
@@ -76,23 +49,25 @@ def get_repo_data(repo_url):
     owner = parts[-2]
     repo = parts[-1]
 
-    api_url = f"https://api.github.com/repos/{owner}/{repo}"
+    github_api = f"https://api.github.com/repos/{owner}/{repo}"
 
-    response = requests.get(api_url)
+    response = requests.get(github_api, timeout=15)
 
     if response.status_code != 200:
         return None
 
     data = response.json()
 
-    stars = data["stargazers_count"]
-    forks = data["forks_count"]
-    issues = data["open_issues_count"]
+    stars = data.get("stargazers_count", 0)
+    forks = data.get("forks_count", 0)
+    issues = data.get("open_issues_count", 0)
 
+    # Contributors
     contributor_count = 0
 
     contributors_response = requests.get(
-        data["contributors_url"]
+        data["contributors_url"],
+        timeout=15
     )
 
     if contributors_response.status_code == 200:
@@ -100,6 +75,7 @@ def get_repo_data(repo_url):
             contributors_response.json()
         )
 
+    # Last update
     updated_at = data["updated_at"]
 
     last_update = datetime.strptime(
@@ -111,7 +87,7 @@ def get_repo_data(repo_url):
         datetime.now(timezone.utc) - last_update
     ).days
 
-    # Activity
+    # Activity Status
     if days_since_update < 30:
         activity = "Highly Active ✅"
     elif days_since_update < 90:
@@ -122,11 +98,11 @@ def get_repo_data(repo_url):
     # Health Score
     health_score = 50
 
-    health_score += min(stars, 15)
-    health_score += min(forks, 10)
-    health_score += min(contributor_count * 5, 15)
+    health_score += min(stars // 1000, 15)
+    health_score += min(forks // 100, 10)
+    health_score += min(contributor_count, 15)
 
-    if issues == 0:
+    if issues < 50:
         health_score += 10
 
     if days_since_update < 30:
@@ -134,7 +110,7 @@ def get_repo_data(repo_url):
 
     health_score = min(health_score, 100)
 
-    # Sustainability
+    # Sustainability Forecast
     if (
         contributor_count >= 5
         and stars > 100
@@ -157,7 +133,7 @@ def get_repo_data(repo_url):
     return {
         "name": data["name"],
         "owner": data["owner"]["login"],
-        "description": data["description"],
+        "description": data.get("description", "No description available"),
         "stars": stars,
         "forks": forks,
         "contributors": contributor_count,
@@ -169,196 +145,150 @@ def get_repo_data(repo_url):
         "abandonment_risk": abandonment_risk
     }
 
-# -----------------------------
+
+# ------------------------------------
 # ANALYSIS
-# -----------------------------
+# ------------------------------------
 if analyze:
 
     repo_data = get_repo_data(repo_url)
 
     if repo_data is None:
-        st.error("❌ Invalid Repository URL")
-        st.stop()
+        st.error(
+            "❌ Please enter a valid GitHub repository URL."
+        )
 
-    st.success("✅ Repository Found")
+    else:
 
-    # -----------------------------
-    # DASHBOARD CARDS
-    # -----------------------------
-    c1, c2, c3, c4 = st.columns(4)
+        st.success("✅ Repository Found")
 
-    c1.metric("⭐ Stars", repo_data["stars"])
-    c2.metric("🍴 Forks", repo_data["forks"])
-    c3.metric("👥 Contributors", repo_data["contributors"])
-    c4.metric("🐞 Issues", repo_data["issues"])
+        # KPI CARDS
+        col1, col2, col3, col4 = st.columns(4)
 
-    st.divider()
+        col1.metric("⭐ Stars", repo_data["stars"])
+        col2.metric("🍴 Forks", repo_data["forks"])
+        col3.metric("👥 Contributors", repo_data["contributors"])
+        col4.metric("🐞 Issues", repo_data["issues"])
 
-    # -----------------------------
-    # HEALTH BAR
-    # -----------------------------
-    st.subheader("❤️ Repository Health")
+        st.divider()
 
-    st.metric(
-        "Health Score",
-        f"{repo_data['health_score']}/100"
-    )
+        st.metric(
+            "❤️ Health Score",
+            f"{repo_data['health_score']}/100"
+        )
 
-    st.progress(
-        repo_data["health_score"] / 100
-    )
+        st.progress(repo_data["health_score"] / 100)
 
-    # -----------------------------
-    # TABS
-    # -----------------------------
-    tab1, tab2, tab3, tab4 = st.tabs(
-        [
+        # TABS
+        tab1, tab2, tab3, tab4 = st.tabs([
             "📊 Overview",
             "🔮 Forecast",
             "🧠 AI Summary",
-            "💡 Recommendations"
-        ]
-    )
+            "💡 Suggestions"
+        ])
 
-    # =============================
-    # TAB 1
-    # =============================
-    with tab1:
+        # -------------------
+        # TAB 1
+        # -------------------
+        with tab1:
 
-        st.subheader("Repository Details")
+            st.subheader("Repository Details")
 
-        st.write(
-            f"**Repository Name:** {repo_data['name']}"
-        )
-
-        st.write(
-            f"**Owner:** {repo_data['owner']}"
-        )
-
-        st.write(
-            f"**Description:** {repo_data['description']}"
-        )
-
-        st.write(
-            f"**Last Updated:** {repo_data['updated_at']}"
-        )
-
-        st.info(
-            f"Current Activity Status: {repo_data['activity']}"
-        )
-
-        col1, col2 = st.columns(2)
-
-        with col1:
-
-            st.subheader("✅ Strengths")
-
-            if repo_data["contributors"] > 1:
-                st.write("✅ Multiple contributors")
-
-            if repo_data["stars"] > 100:
-                st.write("✅ Strong community interest")
-
-            if repo_data["activity"] == "Highly Active ✅":
-                st.write("✅ Recently updated")
-
-        with col2:
-
-            st.subheader("⚠️ Weaknesses")
-
-            if repo_data["stars"] == 0:
-                st.write("⚠️ No stars yet")
-
-            if repo_data["forks"] == 0:
-                st.write("⚠️ No forks yet")
-
-            if repo_data["contributors"] <= 1:
-                st.write("⚠️ Limited contributor base")
-
-    # =============================
-    # TAB 2
-    # =============================
-    with tab2:
-
-        st.subheader("🔮 Sustainability Forecast")
-
-        st.info(
-            f"Expected Active Period: {repo_data['sustainability']}"
-        )
-
-        st.info(
-            f"Abandonment Risk: {repo_data['abandonment_risk']}"
-        )
-
-        if repo_data["abandonment_risk"] == "Low ✅":
-
-            st.success(
-                "Future Activity: Likely Active ✅"
+            st.write(
+                f"**Repository:** {repo_data['name']}"
             )
 
-        elif repo_data["abandonment_risk"] == "Medium ⚠️":
-
-            st.warning(
-                "Future Activity: Moderately Active ⚠️"
+            st.write(
+                f"**Owner:** {repo_data['owner']}"
             )
 
-        else:
-
-            st.error(
-                "Future Activity: At Risk ❌"
+            st.write(
+                f"**Description:** {repo_data['description']}"
             )
 
-    # =============================
-    # TAB 3
-    # =============================
-    with tab3:
+            st.write(
+                f"**Last Updated:** {repo_data['updated_at']}"
+            )
 
-        st.subheader("🧠 AI Repository Summary")
+            st.info(
+                f"Activity Status: {repo_data['activity']}"
+            )
 
-        summary = f"""
-Repository **{repo_data['name']}** appears to be
-**{repo_data['activity']}**.
+        # -------------------
+        # TAB 2
+        # -------------------
+        with tab2:
 
-The repository currently has:
+            st.subheader(
+                "🔮 Repository Sustainability Forecast"
+            )
 
-• {repo_data['stars']} stars
+            st.info(
+                f"Expected Active Period: {repo_data['sustainability']}"
+            )
 
-• {repo_data['forks']} forks
+            st.info(
+                f"Abandonment Risk: {repo_data['abandonment_risk']}"
+            )
 
-• {repo_data['contributors']} contributors
+            if repo_data["abandonment_risk"] == "Low ✅":
+                st.success(
+                    "Future Activity: Likely Active ✅"
+                )
 
-• {repo_data['issues']} open issues
+            elif repo_data["abandonment_risk"] == "Medium ⚠️":
+                st.warning(
+                    "Future Activity: Moderate ⚠️"
+                )
+
+            else:
+                st.error(
+                    "Future Activity: At Risk ❌"
+                )
+
+        # -------------------
+        # TAB 3
+        # -------------------
+        with tab3:
+
+            summary = f"""
+Repository '{repo_data['name']}' is currently {repo_data['activity']}.
+
+Stars: {repo_data['stars']}
+Forks: {repo_data['forks']}
+Contributors: {repo_data['contributors']}
+Open Issues: {repo_data['issues']}
 
 Predicted Sustainability:
-**{repo_data['sustainability']}**
+{repo_data['sustainability']}
 
 Abandonment Risk:
-**{repo_data['abandonment_risk']}**
+{repo_data['abandonment_risk']}
 """
 
-        st.info(summary)
+            st.info(summary)
 
-    # =============================
-    # TAB 4
-    # =============================
-    with tab4:
+        # -------------------
+        # TAB 4
+        # -------------------
+        with tab4:
 
-        if repo_data["stars"] == 0:
-            st.warning(
-                "Promote the repository to improve visibility."
-            )
+            if repo_data["stars"] == 0:
+                st.write(
+                    "• Improve repository visibility."
+                )
 
-        if repo_data["forks"] == 0:
-            st.warning(
-                "Encourage community participation."
-            )
+            if repo_data["forks"] == 0:
+                st.write(
+                    "• Encourage community contributions."
+                )
 
-        if repo_data["contributors"] <= 1:
-            st.warning(
-                "Increase contributor involvement."
-            )
+            if repo_data["contributors"] <= 1:
+                st.write(
+                    "• Add more contributors."
+                )
 
-        if repo_data["issues"] == 0:
-            st.success(
-                "Continue maintaining current quality standards."
-            )
+            if repo_data["issues"] == 0:
+                st.write(
+                    "• Continue maintaining project quality."
+                )
