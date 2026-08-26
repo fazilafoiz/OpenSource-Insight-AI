@@ -78,3 +78,8 @@ streamlit run app.py
 - Machine Learning Model Integration
 - Real AI Insights using Gemini API
 - Advanced Health
+## 👩‍💻 Author
+
+Fazila Foiz Yacub Sherriff
+
+Intern - Tech
