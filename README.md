@@ -1,6 +1,6 @@
 ## 🌐 Live Demo
 
-[OpenSource Insight AI Live App](https://opensource-insight-ai-4espmystyt9nfv7akkybv6.streamlit.app/)
+https://opensource-insight-ai-4espmystyt9nfv7akkybv6.streamlit.app
 
 # 🚀 OpenSource Insight AI
 
@@ -80,6 +80,6 @@ streamlit run app.py
 - Advanced Health
 ## 👩‍💻 Author
 
-Fazila Foiz Yacub Sherriff
+Fazila Foiz 
 
 Intern - Tech
